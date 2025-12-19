@@ -1,580 +1,534 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>টেলিগ্রাম মিনি অ্যাপ - অ্যাডস ভিউয়ার</title>
+<meta charset="UTF-8">
+<title>Smart Earn - Premium Ads Income</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="//libtl.com/sdk.js" data-zone="9777736" data-sdk="show_9777736"></script>
+
+<!-- Font Awesome for Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-app.js";
+import { getDatabase, ref, set, get, child, update } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAbbvEUnjEnbOPtZJyqL-CUEDy_nAZtGT4",
+  authDomain: "hridoy-f9c90.firebaseapp.com",
+  databaseURL: "https://hridoy-f9c90-default-rtdb.firebaseio.com",
+  projectId: "hridoy-f9c90",
+  storageBucket: "hridoy-f9c90.firebasestorage.app",
+  messagingSenderId: "378490678321",
+  appId: "1:378490678321:web:623f8de0c24dda4dfdb910",
+  measurementId: "G-5X6Z7BWTFY"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+const userName = tg?.initDataUnsafe?.user?.first_name || "Unknown";
+const userId = tg?.initDataUnsafe?.user?.id || "unknown_user";
+const photoUrl = tg?.initDataUnsafe?.user?.photo_url || "https://telegram.org/img/t_logo.png";
+
+document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("user-name").innerText = userName;
+    document.getElementById("user-photo").src = photoUrl;
+    updateUI();
+});
+
+const REWARD = 5;
+const MIN_WITHDRAW = 2000;
+const REF_BONUS = 50;
+const MIN_REF_FOR_WITHDRAW = 10;
+const MIN_VIEWS_FOR_WITHDRAW = 500;
+let adTimer = null;
+const AD_DURATION = 15;
+
+function generateReferralCode(length = 6) {
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let code = "";
+    for (let i = 0; i < length; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+}
+
+async function getUserData() {
+  const dbRef = ref(db);
+  const snapshot = await get(child(dbRef, `users/${userId}`));
+  if (snapshot.exists()) {
+    const data = snapshot.val();
+    if (!data.claimedReferrals) data.claimedReferrals = [];
+    if (!data.balance) data.balance = 0;
+    if (!data.views) data.views = 0;
+    if (!data.refCount) data.refCount = 0;
+    if (!data.totalWithdrawn) data.totalWithdrawn = 0;
+    if (!data.referralCode) data.referralCode = generateReferralCode();
+    await update(ref(db, `users/${userId}`), { referralCode: data.referralCode });
+    return data;
+  } else {
+    const defaultData = { 
+        balance: 0, views: 0, refCount: 0, totalWithdrawn: 0, claimedReferrals: [],
+        referralCode: generateReferralCode()
+    };
+    await set(ref(db, `users/${userId}`), defaultData);
+    return defaultData;
+  }
+}
+
+async function saveUserData(data) {
+  await update(ref(db, `users/${userId}`), data);
+}
+
+async function updateUI() {
+  const data = await getUserData();
+  document.getElementById("balanceVal").innerText = data.balance.toFixed(2);
+  document.getElementById("viewsVal").innerText = data.views;
+  document.getElementById("refCountVal").innerText = data.refCount;
+  document.getElementById("withdrawnVal").innerText = data.totalWithdrawn.toFixed(2);
+  
+  // Update progress bars
+  const withdrawProgress = Math.min((data.balance / MIN_WITHDRAW) * 100, 100);
+  document.getElementById("withdrawProgress").style.width = `${withdrawProgress}%`;
+  
+  const refProgress = Math.min((data.refCount / MIN_REF_FOR_WITHDRAW) * 100, 100);
+  document.getElementById("refProgress").style.width = `${refProgress}%`;
+  
+  const viewsProgress = Math.min((data.views / MIN_VIEWS_FOR_WITHDRAW) * 100, 100);
+  document.getElementById("viewsProgress").style.width = `${viewsProgress}%`;
+}
+
+window.watchAd = async function() {
+  const watchBtn = document.getElementById('watchBtn');
+  const countdownEl = document.getElementById('countdown');
+  const adContainer = document.getElementById('adContainer');
+  
+  watchBtn.disabled = true;
+  watchBtn.classList.add('muted');
+  adContainer.classList.add('active');
+  countdownEl.innerText = `⏳ Please wait ${AD_DURATION} seconds...`;
+
+  try { if (typeof window.show_9777736 === "function") { window.show_9777736(); } } catch (e) {}
+
+  let remaining = AD_DURATION;
+  adTimer = setInterval(async () => {
+    remaining--;
+    countdownEl.innerText = `⏳ Please wait ${remaining} seconds...`;
+    document.getElementById('adProgress').style.width = `${((AD_DURATION - remaining) / AD_DURATION) * 100}%`;
     
-    <!-- Telegram Web App SDK -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    
-    <!-- Ad SDK -->
-    <script src='//libtl.com/sdk.js' data-zone='9777736' data-sdk='show_9777736'></script>
-    
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+    if (remaining <= 0) {
+      clearInterval(adTimer);
+      const data = await getUserData();
+      data.balance += REWARD;
+      data.views += 1;
+      await saveUserData(data);
+      countdownEl.innerText = `🎉 You earned ${REWARD.toFixed(2)} BDT!`;
+      document.getElementById('coinSound').play().catch(() => {});
+      watchBtn.disabled = false;
+      watchBtn.classList.remove('muted');
+      adContainer.classList.remove('active');
+      updateUI();
+    }
+  }, 1000);
+};
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-            color: #333;
-        }
+window.showWithdraw = function() {
+  document.getElementById("withdraw-section").classList.remove("hidden");
+  document.getElementById("ad-section").classList.add("hidden");
+  document.getElementById("referral-section").classList.add("hidden");
+  document.getElementById("dashboard-section").classList.add("hidden");
+};
 
-        .container {
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            width: 100%;
-            max-width: 400px;
-            overflow: hidden;
-            animation: slideUp 0.5s ease-out;
-        }
+window.calculateBDT = function() {
+  const amount = parseFloat(document.getElementById("balanceAmount").value) || 0;
+  document.getElementById("bdtValue").innerText = `You will get: ${amount.toFixed(2)} BDT`;
+};
 
-        @keyframes slideUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
+window.submitWithdraw = async function() {
+  const method = document.getElementById("method").value;
+  const amount = parseFloat(document.getElementById("balanceAmount").value);
+  const account = document.getElementById("accountNumber").value.trim();
+  const data = await getUserData();
+  
+  if (isNaN(amount) || amount < MIN_WITHDRAW) return alert(`Minimum withdraw is ${MIN_WITHDRAW} BDT.`);
+  if (!account || account.length < 6) return alert("Please enter a valid account number.");
+  if (amount > data.balance) return alert("You don't have enough balance.");
+  if (data.refCount < MIN_REF_FOR_WITHDRAW) return alert(`You need at least ${MIN_REF_FOR_WITHDRAW} referrals.`);
+  if (data.views < MIN_VIEWS_FOR_WITHDRAW) return alert(`You must watch at least ${MIN_VIEWS_FOR_WITHDRAW} ads before withdrawing.`);
 
-        .header {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 30px;
-            text-align: center;
-            position: relative;
-            overflow: hidden;
-        }
+  data.balance -= amount;
+  data.totalWithdrawn += amount;
+  await saveUserData(data);
+  document.getElementById("withdraw-section").innerHTML = `
+    <div class="success-animation">
+      <i class="fas fa-check-circle"></i>
+    </div>
+    <h3>✅ Withdraw request submitted!</h3>
+    <p>Method: ${method.toUpperCase()}</p>
+    <p>Amount: ${amount.toFixed(2)} BDT</p>
+    <p>Account: ${account}</p>
+    <p>We will process your request soon.</p>
+    <button class="btn back-btn" onclick="goBack()">🔙 Back</button>`;
+  updateUI();
+};
 
-        .header::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            right: -50%;
-            width: 200%;
-            height: 200%;
-            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
-            animation: rotate 20s linear infinite;
-        }
+window.showReferral = async function() {
+  document.getElementById("referral-section").classList.remove("hidden");
+  document.getElementById("withdraw-section").classList.add("hidden");
+  document.getElementById("ad-section").classList.add("hidden");
+  document.getElementById("dashboard-section").classList.add("hidden");
+  
+  const data = await getUserData();
+  const refLink = `https://t.me/ads25_income_bot?start=${data.referralCode}`;
+  document.getElementById("refLink").innerText = refLink;
+  document.getElementById("refCode").innerText = data.referralCode;
+};
 
-        @keyframes rotate {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
+window.copyReferralLink = function() {
+  const ref = document.getElementById("refLink").innerText;
+  navigator.clipboard.writeText(ref).then(() => {
+    const copyBtn = document.getElementById("copyLinkBtn");
+    copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+    setTimeout(() => {
+      copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy Link';
+    }, 2000);
+  });
+};
 
-        .profile-section {
-            position: relative;
-            z-index: 1;
-        }
+window.copyReferralCode = function() {
+  const code = document.getElementById("refCode").innerText;
+  navigator.clipboard.writeText(code).then(() => {
+    const copyBtn = document.getElementById("copyCodeBtn");
+    copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
+    setTimeout(() => {
+      copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy Code';
+    }, 2000);
+  });
+};
 
-        .profile-pic {
-            width: 120px;
-            height: 120px;
-            border-radius: 50%;
-            border: 4px solid white;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
-            margin: 0 auto 15px;
-            display: block;
-            background: #f0f0f0;
-            object-fit: cover;
-            transition: transform 0.3s ease;
-        }
+window.claimReferralBonus = async function() {
+  const code = document.getElementById("claimCode").value.trim();
+  if (!code) return alert("Enter referral code.");
+  const data = await getUserData();
+  if (code === data.referralCode) return alert("You cannot use your own referral code.");
+  if (data.claimedReferrals.includes(code)) return alert("Already claimed from this code.");
+  const dbRef = ref(db, "users");
+  const allUsers = await get(dbRef);
+  if (!allUsers.exists()) return alert("Invalid referral code.");
+  let referrerId = null;
+  allUsers.forEach((snap) => {
+    const user = snap.val();
+    if (user.referralCode === code) {
+      referrerId = snap.key;
+    }
+  });
+  if (!referrerId) return alert("Invalid referral code.");
+  const referrerPath = ref(db, `users/${referrerId}`);
+  const referrerSnap = await get(referrerPath);
+  if (referrerSnap.exists()) {
+    const referrerData = referrerSnap.val();
+    const newBalance = (referrerData.balance || 0) + REF_BONUS;
+    const newCount = (referrerData.refCount || 0) + 1;
+    await update(referrerPath, { balance: newBalance, refCount: newCount });
+  }
+  data.claimedReferrals.push(code);
+  await saveUserData(data);
+  
+  // Show success animation
+  const claimBtn = document.getElementById("claimBtn");
+  claimBtn.innerHTML = '<i class="fas fa-check"></i> Success!';
+  claimBtn.classList.add("success");
+  setTimeout(() => {
+    claimBtn.innerHTML = 'Claim Bonus';
+    claimBtn.classList.remove("success");
+  }, 3000);
+  
+  updateUI();
+};
 
-        .profile-pic:hover {
-            transform: scale(1.05);
-        }
+window.goBack = function() {
+  document.getElementById("withdraw-section").classList.add("hidden");
+  document.getElementById("referral-section").classList.add("hidden");
+  document.getElementById("ad-section").classList.remove("hidden");
+  document.getElementById("dashboard-section").classList.remove("hidden");
+  updateUI();
+};
 
-        .user-name {
-            color: white;
-            font-size: 24px;
-            font-weight: bold;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
-            margin-bottom: 5px;
-        }
+window.showNotice = function() { document.getElementById("noticeOverlay").style.display = "flex"; };
+window.closeNotice = function() { document.getElementById("noticeOverlay").style.display = "none"; };
+window.onload = function() { setTimeout(showNotice, 2000); updateUI(); };
+</script>
 
-        .user-id {
-            color: rgba(255, 255, 255, 0.9);
-            font-size: 14px;
-        }
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
+body{background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);color:#fff;min-height:100vh;display:flex;justify-content:center;padding:15px;position:relative;overflow-x:hidden;}
+body::before{content:"";position:absolute;top:0;left:0;width:100%;height:100%;background:url('https://picsum.photos/seed/earnmoney/1920/1080.jpg') center/cover no-repeat;opacity:0.1;z-index:-1;}
+.container{width:100%;max-width:480px;display:flex;flex-direction:column;gap:20px;animation:fadeIn 1s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
 
-        .content {
-            padding: 30px;
-        }
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.logo{display:flex;align-items:center;gap:10px;}
+.logo i{font-size:28px;color:#f39c12;}
+.logo h2{font-size:24px;font-weight:700;background:linear-gradient(90deg,#f39c12,#e74c3c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+.header-btn{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;transition:all 0.3s;}
+.header-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.1);}
 
-        .score-section {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-            border-radius: 15px;
-            padding: 20px;
-            margin-bottom: 25px;
-            text-align: center;
-            box-shadow: 0 5px 15px rgba(240, 147, 251, 0.3);
-        }
+/* Cards */
+.card{background:rgba(255,255,255,0.08);border-radius:16px;padding:22px;backdrop-filter:blur(12px);box-shadow:0 0 20px rgba(79,70,229,0.3);border:1px solid rgba(255,255,255,0.1);transition:all 0.3s;}
+.card:hover{transform:translateY(-3px);box-shadow:0 0 30px rgba(99,102,241,0.5);}
 
-        .score-label {
-            color: white;
-            font-size: 14px;
-            margin-bottom: 8px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
+/* Profile */
+.profile{display:flex;align-items:center;gap:15px;position:relative;}
+.profile img{width:70px;height:70px;border-radius:50%;border:3px solid #f39c12;box-shadow:0 0 15px rgba(243,156,18,0.6);}
+.profile-info h3{font-size:20px;margin-bottom:5px;}
+.profile-info p{font-size:14px;opacity:0.8;}
+.user-level{position:absolute;top:0;right:0;background:#f39c12;color:#fff;font-size:12px;padding:3px 8px;border-radius:20px;font-weight:600;}
 
-        .score-value {
-            color: white;
-            font-size: 36px;
-            font-weight: bold;
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
-            animation: pulse 2s infinite;
-        }
+/* Stats */
+.stats{display:flex;justify-content:space-between;gap:10px;}
+.stat-box{flex:1;background:rgba(255,255,255,0.1);padding:15px 10px;border-radius:12px;text-align:center;border:1px solid rgba(255,255,255,0.15);position:relative;overflow:hidden;}
+.stat-box::before{content:"";position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,#f39c12,#e74c3c);}
+.stat-box i{font-size:20px;margin-bottom:5px;color:#f39c12;}
+.stat-box h4{color:#c7d2fe;font-size:12px;margin-bottom:5px;}
+.stat-box p{font-weight:bold;font-size:18px;}
 
-        @keyframes pulse {
-            0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.05); }
-        }
+/* Progress Bars */
+.progress-container{margin-top:8px;height:6px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden;}
+.progress-bar{height:100%;background:linear-gradient(90deg,#f39c12,#e74c3c);border-radius:3px;transition:width 0.5s ease;}
 
-        .watch-button {
-            width: 100%;
-            padding: 18px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
-            border-radius: 12px;
-            font-size: 18px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
-            position: relative;
-            overflow: hidden;
-        }
+/* Buttons */
+.btn{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(90deg,#f39c12,#e74c3c);color:#fff;font-weight:600;cursor:pointer;margin-top:10px;transition:.3s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.btn:hover{transform:scale(1.03);box-shadow:0 0 20px rgba(243,156,18,0.6);}
+.btn i{font-size:16px;}
+.btn.muted{background:linear-gradient(90deg,#95a5a6,#7f8c8d);cursor:not-allowed;}
+.btn.success{background:linear-gradient(90deg,#2ecc71,#27ae60);}
+.back-btn{background:linear-gradient(90deg,#6b7280,#4b5563);}
 
-        .watch-button::before {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 0;
-            height: 0;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.3);
-            transform: translate(-50%, -50%);
-            transition: width 0.6s, height 0.6s;
-        }
+/* Ad Section */
+#adContainer{position:relative;overflow:hidden;border-radius:12px;margin-top:15px;}
+#adContainer.active{background:rgba(0,0,0,0.2);padding:15px;}
+#adProgress{height:4px;background:linear-gradient(90deg,#f39c12,#e74c3c);border-radius:2px;width:0;transition:width 1s linear;}
 
-        .watch-button:hover::before {
-            width: 300px;
-            height: 300px;
-        }
+/* Form Elements */
+input,select{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);color:#fff;transition:all 0.3s;}
+input:focus,select:focus{outline:none;border-color:#f39c12;background:rgba(255,255,255,0.15);}
+select option{background:#1a1a2e;}
 
-        .watch-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.5);
-        }
+/* Hidden Elements */
+.hidden{display:none;}
 
-        .watch-button:disabled {
-            background: linear-gradient(135deg, #a0a0a0 0%, #808080 100%);
-            cursor: not-allowed;
-            transform: none;
-            box-shadow: none;
-        }
+/* Notice Overlay */
+#noticeOverlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);display:none;justify-content:center;align-items:center;z-index:999;}
+.notice-card{background:rgba(255,255,255,0.1);color:#fff;width:90%;max-width:380px;padding:25px 20px;border-radius:16px;text-align:center;box-shadow:0 0 25px rgba(243,156,18,0.6);position:relative;border:1px solid rgba(255,255,255,0.2);}
+.close-btn{position:absolute;top:10px;right:15px;font-size:25px;color:#fff;cursor:pointer;transition:0.3s;}
+.close-btn:hover{color:#f39c12;transform:scale(1.2);}
 
-        .ad-container {
-            margin-top: 20px;
-            padding: 20px;
-            background: #f8f9fa;
-            border-radius: 12px;
-            display: none;
-            animation: fadeIn 0.5s ease;
-        }
+/* Success Animation */
+.success-animation{font-size:60px;color:#2ecc71;margin-bottom:15px;animation:successPulse 1s ease;}
+@keyframes successPulse{0%{transform:scale(0);opacity:0;}50%{transform:scale(1.2);}100%{transform:scale(1);opacity:1;}}
 
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
+/* Referral Section */
+.referral-link{background:rgba(255,255,255,0.05);padding:10px;border-radius:8px;margin:10px 0;font-size:14px;word-break:break-all;border:1px dashed rgba(255,255,255,0.3);}
+.referral-code{font-size:24px;font-weight:bold;color:#f39c12;text-align:center;margin:15px 0;letter-spacing:2px;}
 
-        .ad-container.active {
-            display: block;
-        }
+/* Dashboard */
+.dashboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;}
+.dashboard-item{background:rgba(255,255,255,0.05);padding:15px;border-radius:12px;text-align:center;border:1px solid rgba(255,255,255,0.1);}
+.dashboard-item i{font-size:24px;color:#f39c12;margin-bottom:5px;}
+.dashboard-item h4{font-size:14px;margin-bottom:5px;}
+.dashboard-item p{font-size:18px;font-weight:bold;}
 
-        .timer {
-            text-align: center;
-            font-size: 24px;
-            font-weight: bold;
-            color: #667eea;
-            margin-bottom: 10px;
-        }
-
-        .ad-message {
-            text-align: center;
-            color: #666;
-            font-size: 14px;
-        }
-
-        .stats-section {
-            margin-top: 25px;
-            padding: 20px;
-            background: #f8f9fa;
-            border-radius: 12px;
-        }
-
-        .stats-title {
-            font-size: 16px;
-            font-weight: bold;
-            color: #333;
-            margin-bottom: 15px;
-            text-align: center;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-
-        .stat-item {
-            background: white;
-            padding: 15px;
-            border-radius: 10px;
-            text-align: center;
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-
-        .stat-label {
-            font-size: 12px;
-            color: #666;
-            margin-bottom: 5px;
-        }
-
-        .stat-value {
-            font-size: 20px;
-            font-weight: bold;
-            color: #667eea;
-        }
-
-        .notification {
-            position: fixed;
-            top: 20px;
-            right: 20px;
-            background: white;
-            padding: 15px 20px;
-            border-radius: 10px;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
-            display: none;
-            animation: slideInRight 0.5s ease;
-            z-index: 1000;
-        }
-
-        @keyframes slideInRight {
-            from {
-                opacity: 0;
-                transform: translateX(100%);
-            }
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
-        }
-
-        .notification.success {
-            border-left: 4px solid #4caf50;
-        }
-
-        .notification.error {
-            border-left: 4px solid #f44336;
-        }
-
-        .notification.info {
-            border-left: 4px solid #2196f3;
-        }
-
-        .loading-spinner {
-            display: inline-block;
-            width: 20px;
-            height: 20px;
-            border: 3px solid rgba(255, 255, 255, 0.3);
-            border-radius: 50%;
-            border-top-color: white;
-            animation: spin 1s ease-in-out infinite;
-        }
-
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-    </style>
+/* Responsive */
+@media (max-width: 480px) {
+  .stats{flex-direction:column;}
+  .stat-box{display:flex;align-items:center;justify-content:space-between;text-align:left;}
+  .stat-box i{margin-bottom:0;margin-right:10px;}
+  .dashboard-grid{grid-template-columns:1fr;}
+}
+</style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <div class="profile-section">
-                <img id="profilePic" class="profile-pic" src="https://via.placeholder.com/120" alt="Profile">
-                <div id="userName" class="user-name">লোড হচ্ছে...</div>
-                <div id="userId" class="user-id">ID: লোড হচ্ছে...</div>
-            </div>
-        </div>
 
-        <div class="content">
-            <div class="score-section">
-                <div class="score-label">আপনার স্কোর</div>
-                <div id="score" class="score-value">0</div>
-            </div>
+<div class="container">
+<div class="header">
+  <div class="logo">
+    <i class="fas fa-coins"></i>
+    <h2>SMART EARN</h2>
+  </div>
+  <div class="header-btn" onclick="showNotice()">
+    <i class="fas fa-bell"></i>
+  </div>
+</div>
 
-            <button id="watchBtn" class="watch-button" onclick="watchAd()">
-                <span id="btnText">🎬 অ্যাডস দেখুন এবং স্কোর আনলক করুন</span>
-            </button>
+<div class="card profile">
+  <img id="user-photo" src="https://telegram.org/img/t_logo.png">
+  <div class="profile-info">
+    <div id="user-name">Loading...</div>
+    <p>Premium Member</p>
+  </div>
+  <div class="user-level">GOLD</div>
+</div>
 
-            <div id="adContainer" class="ad-container">
-                <div id="timer" class="timer">15</div>
-                <div class="ad-message">অ্যাডস চলছে... অনুগ্রহ করে অপেক্ষা করুন</div>
-            </div>
-
-            <div class="stats-section">
-                <div class="stats-title">📊 আপনার পরিসংখ্যান</div>
-                <div class="stats-grid">
-                    <div class="stat-item">
-                        <div class="stat-label">মোট অ্যাডস দেখেছেন</div>
-                        <div id="totalAds" class="stat-value">0</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-label">আজকের স্কোর</div>
-                        <div id="todayScore" class="stat-value">0</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-label">লেভেল</div>
-                        <div id="level" class="stat-value">1</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-label">বোনাস</div>
-                        <div id="bonus" class="stat-value">0</div>
-                    </div>
-                </div>
-            </div>
-        </div>
+<div class="card" id="dashboard-section">
+  <h3 style="margin-bottom:15px;text-align:center;">Your Dashboard</h3>
+  <div class="dashboard-grid">
+    <div class="dashboard-item">
+      <i class="fas fa-wallet"></i>
+      <h4>Balance</h4>
+      <p id="balanceVal">0</p>
     </div>
+    <div class="dashboard-item">
+      <i class="fas fa-eye"></i>
+      <h4>Ads Watched</h4>
+      <p id="viewsVal">0</p>
+    </div>
+    <div class="dashboard-item">
+      <i class="fas fa-users"></i>
+      <h4>Referrals</h4>
+      <p id="refCountVal">0</p>
+    </div>
+    <div class="dashboard-item">
+      <i class="fas fa-hand-holding-usd"></i>
+      <h4>Total Withdrawn</h4>
+      <p id="withdrawnVal">0</p>
+    </div>
+  </div>
+</div>
 
-    <div id="notification" class="notification"></div>
+<div class="card" id="ad-section">
+  <h3 style="margin-bottom:15px;text-align:center;">Earn Money</h3>
+  <div style="display:flex;justify-content:space-around;margin-bottom:15px;">
+    <div style="text-align:center;">
+      <i class="fas fa-ad" style="font-size:24px;color:#f39c12;margin-bottom:5px;"></i>
+      <p>5 BDT per Ad</p>
+    </div>
+    <div style="text-align:center;">
+      <i class="fas fa-user-plus" style="font-size:24px;color:#f39c12;margin-bottom:5px;"></i>
+      <p>50 BDT per Referral</p>
+    </div>
+  </div>
+  <button class="btn" id="watchBtn" onclick="watchAd()">
+    <i class="fas fa-play-circle"></i> Watch Ad & Earn
+  </button>
+  <div id="adContainer">
+    <div id="adProgress"></div>
+    <p id="countdown" style="text-align:center;margin-top:10px;"></p>
+  </div>
+</div>
 
-    <script>
-        // Initialize Telegram Web App
-        let tg = window.Telegram.WebApp;
-        let user = null;
-        let score = 0;
-        let totalAdsWatched = 0;
-        let todayScore = 0;
-        let level = 1;
-        let bonus = 0;
-        let isAdPlaying = false;
+<div class="card">
+  <div style="display:flex;gap:10px;">
+    <button class="btn" onclick="showWithdraw()">
+      <i class="fas fa-money-bill-wave"></i> Withdraw
+    </button>
+    <button class="btn" onclick="showReferral()">
+      <i class="fas fa-share-alt"></i> Refer & Earn
+    </button>
+  </div>
+</div>
 
-        // Initialize app
-        window.onload = function() {
-            // Expand the Web App
-            tg.expand();
-            
-            // Set theme colors
-            tg.setHeaderColor('#667eea');
-            tg.setBackgroundColor('#667eea');
-            
-            // Get user data
-            if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-                user = tg.initDataUnsafe.user;
-                loadUserData();
-                displayUserInfo();
-            } else {
-                // Fallback for testing outside Telegram
-                displayFallbackUser();
-            }
-        };
+<div class="card hidden" id="withdraw-section">
+  <h3 style="margin-bottom:15px;text-align:center;">Withdraw Balance</h3>
+  <select id="method">
+    <option value="bkash">Bkash</option>
+    <option value="nagad">Nagad</option>
+  </select>
+  <input type="number" id="balanceAmount" placeholder="Enter Amount" oninput="calculateBDT()">
+  <p id="bdtValue" style="text-align:center;font-size:18px;font-weight:bold;color:#f39c12;">You will get: 0 BDT</p>
+  
+  <div style="margin:15px 0;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+      <span>Withdraw Progress</span>
+      <span id="withdrawPercent">0%</span>
+    </div>
+    <div class="progress-container">
+      <div class="progress-bar" id="withdrawProgress"></div>
+    </div>
+    <p style="font-size:12px;margin-top:5px;">Minimum: 2000 BDT</p>
+  </div>
+  
+  <input type="text" id="accountNumber" placeholder="Enter your account number">
+  <button class="btn" onclick="submitWithdraw()">
+    <i class="fas fa-paper-plane"></i> Submit Withdraw Request
+  </button>
+  <button class="btn back-btn" onclick="goBack()">
+    <i class="fas fa-arrow-left"></i> Back
+  </button>
+</div>
 
-        function loadUserData() {
-            // Load saved data from localStorage
-            const savedData = localStorage.getItem(`user_${user.id}`);
-            if (savedData) {
-                const data = JSON.parse(savedData);
-                score = data.score || 0;
-                totalAdsWatched = data.totalAdsWatched || 0;
-                todayScore = data.todayScore || 0;
-                level = data.level || 1;
-                bonus = data.bonus || 0;
-            }
-            updateDisplay();
-        }
+<div class="card hidden" id="referral-section">
+  <h3 style="margin-bottom:15px;text-align:center;">Your Referral Details</h3>
+  
+  <div style="margin-bottom:20px;">
+    <h4 style="margin-bottom:10px;">Your Referral Link</h4>
+    <div class="referral-link" id="refLink">https://t.me/ads25_income_bot?start=ref</div>
+    <button class="btn" id="copyLinkBtn" onclick="copyReferralLink()">
+      <i class="fas fa-copy"></i> Copy Link
+    </button>
+  </div>
+  
+  <div style="margin-bottom:20px;">
+    <h4 style="margin-bottom:10px;">Your Referral Code</h4>
+    <div class="referral-code" id="refCode">Loading...</div>
+    <button class="btn" id="copyCodeBtn" onclick="copyReferralCode()">
+      <i class="fas fa-copy"></i> Copy Code
+    </button>
+  </div>
+  
+  <div style="margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+      <span>Referral Progress</span>
+      <span id="refPercent">0%</span>
+    </div>
+    <div class="progress-container">
+      <div class="progress-bar" id="refProgress"></div>
+    </div>
+    <p style="font-size:12px;margin-top:5px;">Minimum: 10 Referrals</p>
+  </div>
+  
+  <div style="margin-bottom:20px;">
+    <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+      <span>Ads Watched Progress</span>
+      <span id="viewsPercent">0%</span>
+    </div>
+    <div class="progress-container">
+      <div class="progress-bar" id="viewsProgress"></div>
+    </div>
+    <p style="font-size:12px;margin-top:5px;">Minimum: 500 Ads</p>
+  </div>
+  
+  <div style="margin-top:20px;">
+    <h4 style="margin-bottom:10px;">Claim Bonus Using Referral Code</h4>
+    <input type="text" id="claimCode" placeholder="Enter referral code">
+    <button class="btn" id="claimBtn" onclick="claimReferralBonus()">
+      <i class="fas fa-gift"></i> Claim Bonus
+    </button>
+  </div>
+  
+  <button class="btn back-btn" onclick="goBack()">
+    <i class="fas fa-arrow-left"></i> Back
+  </button>
+</div>
+</div>
 
-        function saveUserData() {
-            if (user) {
-                const data = {
-                    score: score,
-                    totalAdsWatched: totalAdsWatched,
-                    todayScore: todayScore,
-                    level: level,
-                    bonus: bonus,
-                    lastUpdated: new Date().toISOString()
-                };
-                localStorage.setItem(`user_${user.id}`, JSON.stringify(data));
-            }
-        }
+<audio id="coinSound"><source src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3" type="audio/mpeg"></audio>
 
-        function displayUserInfo() {
-            if (user) {
-                document.getElementById('userName').textContent = `${user.first_name} ${user.last_name || ''}`;
-                document.getElementById('userId').textContent = `ID: ${user.id}`;
-                
-                if (user.photo_url) {
-                    document.getElementById('profilePic').src = user.photo_url;
-                } else {
-                    // Generate avatar from user name
-                    document.getElementById('profilePic').src = `https://ui-avatars.com/api/?name=${user.first_name}&size=120&background=667eea&color=fff`;
-                }
-            }
-        }
+<div id="noticeOverlay">
+  <div class="notice-card">
+    <span class="close-btn" onclick="closeNotice()">✖</span>
+    <i class="fas fa-bell" style="font-size:40px;color:#f39c12;margin-bottom:15px;"></i>
+    <p>আসসালামু আলাইকুম প্রিয় গ্রাহক ❤️<br><br>
+    আমাদের অফিসিয়াল Telegram চ্যানেলে অবশ্যই যোগ দিন সর্বশেষ আপডেট পেতে👇</p>
+    <a href="https://t.me/work_from_home2023" class="btn" target="_blank">
+      <i class="fas fa-paper-plane"></i> Join Channel
+    </a>
+  </div>
+</div>
 
-        function displayFallbackUser() {
-            document.getElementById('userName').textContent = 'টেস্ট ইউজার';
-            document.getElementById('userId').textContent = 'ID: 123456789';
-            document.getElementById('profilePic').src = 'https://ui-avatars.com/api/?name=Test+User&size=120&background=667eea&color=fff';
-        }
-
-        function updateDisplay() {
-            document.getElementById('score').textContent = score;
-            document.getElementById('totalAds').textContent = totalAdsWatched;
-            document.getElementById('todayScore').textContent = todayScore;
-            document.getElementById('level').textContent = level;
-            document.getElementById('bonus').textContent = bonus;
-            
-            // Update level based on score
-            const newLevel = Math.floor(score / 100) + 1;
-            if (newLevel !== level) {
-                level = newLevel;
-                showNotification(`🎉 কনগ্রাচুলেশন! আপনি লেভেল ${level} এ পৌঁছেছেন!`, 'success');
-            }
-        }
-
-        function showNotification(message, type = 'info') {
-            const notification = document.getElementById('notification');
-            notification.textContent = message;
-            notification.className = `notification ${type}`;
-            notification.style.display = 'block';
-            
-            setTimeout(() => {
-                notification.style.display = 'none';
-            }, 3000);
-        }
-
-        function watchAd() {
-            if (isAdPlaying) return;
-            
-            isAdPlaying = true;
-            const watchBtn = document.getElementById('watchBtn');
-            const adContainer = document.getElementById('adContainer');
-            const timer = document.getElementById('timer');
-            const btnText = document.getElementById('btnText');
-            
-            // Disable button
-            watchBtn.disabled = true;
-            btnText.innerHTML = '<span class="loading-spinner"></span> অ্যাডস লোড হচ্ছে...';
-            
-            // Show ad container
-            adContainer.classList.add('active');
-            
-            // Initialize countdown
-            let timeLeft = 15;
-            timer.textContent = timeLeft;
-            
-            // Start countdown
-            const countdownInterval = setInterval(() => {
-                timeLeft--;
-                timer.textContent = timeLeft;
-                
-                if (timeLeft <= 0) {
-                    clearInterval(countdownInterval);
-                    completeAd();
-                }
-            }, 1000);
-            
-            // Try to show the ad using the provided SDK
-            try {
-                // Check if the ad SDK is available
-                if (typeof show_9777736 !== 'undefined') {
-                    show_9777736();
-                } else {
-                    console.log('Ad SDK not loaded, using simulated ad');
-                }
-            } catch (error) {
-                console.error('Error showing ad:', error);
-            }
-        }
-
-        function completeAd() {
-            const watchBtn = document.getElementById('watchBtn');
-            const adContainer = document.getElementById('adContainer');
-            const btnText = document.getElementById('btnText');
-            
-            // Calculate rewards
-            const baseReward = 10;
-            const levelBonus = Math.floor(level / 2) * 2;
-            const totalReward = baseReward + levelBonus;
-            
-            // Update scores
-            score += totalReward;
-            totalAdsWatched++;
-            todayScore += totalReward;
-            
-            // Random bonus chance
-            if (Math.random() < 0.1) { // 10% chance
-                const bonusAmount = Math.floor(Math.random() * 5) + 1;
-                bonus += bonusAmount;
-                score += bonusAmount;
-                showNotification(`🎁 বোনাস! +${bonusAmount} পয়েন্ট`, 'success');
-            }
-            
-            // Save and update display
-            saveUserData();
-            updateDisplay();
-            
-            // Hide ad container
-            adContainer.classList.remove('active');
-            
-            // Re-enable button
-            watchBtn.disabled = false;
-            btnText.textContent = '🎬 অ্যাডস দেখুন এবং স্কোর আনলক করুন';
-            
-            // Show success notification
-            showNotification(`✅ +${totalReward} পয়েন্ট যোগ হয়েছে!`, 'success');
-            
-            // Send feedback to Telegram
-            if (tg && tg.HapticFeedback) {
-                tg.HapticFeedback.notificationOccurred('success');
-            }
-            
-            isAdPlaying = false;
-        }
-
-        // Handle back button
-        if (tg) {
-            tg.onEvent('backButtonClicked', function() {
-                tg.close();
-            });
-        }
-
-        // Add main button for additional features
-        if (tg) {
-            tg.MainButton.text = 'লিডারবোর্ড';
-            tg.MainButton.color = '#667eea';
-            tg.MainButton.textColor = '#ffffff';
-            tg.MainButton.onClick(function() {
-                showNotification('🏆 লিডারবোর্ড শীঘ্রই আসছে!', 'info');
-            });
-            tg.MainButton.show();
-        }
-    </script>
 </body>
 </html>
