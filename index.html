@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>টেলিগ্রাম মিনি অ্যাপ - অ্যাডস ভিউয়ার</title>
+    
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    
+    <!-- Ad SDK -->
+    <script src='//libtl.com/sdk.js' data-zone='9777736' data-sdk='show_9777736'></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 400px;
+            overflow: hidden;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .profile-section {
+            position: relative;
+            z-index: 1;
+        }
+
+        .profile-pic {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid white;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin: 0 auto 15px;
+            display: block;
+            background: #f0f0f0;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+        .profile-pic:hover {
+            transform: scale(1.05);
+        }
+
+        .user-name {
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+            margin-bottom: 5px;
+        }
+
+        .user-id {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .score-section {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(240, 147, 251, 0.3);
+        }
+
+        .score-label {
+            color: white;
+            font-size: 14px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .score-value {
+            color: white;
+            font-size: 36px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .watch-button {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .watch-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .watch-button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .watch-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .watch-button:disabled {
+            background: linear-gradient(135deg, #a0a0a0 0%, #808080 100%);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .ad-container {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .ad-container.active {
+            display: block;
+        }
+
+        .timer {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .ad-message {
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .stats-section {
+            margin-top: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+
+        .stats-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            display: none;
+            animation: slideInRight 0.5s ease;
+            z-index: 1000;
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .notification.success {
+            border-left: 4px solid #4caf50;
+        }
+
+        .notification.error {
+            border-left: 4px solid #f44336;
+        }
+
+        .notification.info {
+            border-left: 4px solid #2196f3;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="profile-section">
+                <img id="profilePic" class="profile-pic" src="https://via.placeholder.com/120" alt="Profile">
+                <div id="userName" class="user-name">লোড হচ্ছে...</div>
+                <div id="userId" class="user-id">ID: লোড হচ্ছে...</div>
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="score-section">
+                <div class="score-label">আপনার স্কোর</div>
+                <div id="score" class="score-value">0</div>
+            </div>
+
+            <button id="watchBtn" class="watch-button" onclick="watchAd()">
+                <span id="btnText">🎬 অ্যাডস দেখুন এবং স্কোর আনলক করুন</span>
+            </button>
+
+            <div id="adContainer" class="ad-container">
+                <div id="timer" class="timer">15</div>
+                <div class="ad-message">অ্যাডস চলছে... অনুগ্রহ করে অপেক্ষা করুন</div>
+            </div>
+
+            <div class="stats-section">
+                <div class="stats-title">📊 আপনার পরিসংখ্যান</div>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-label">মোট অ্যাডস দেখেছেন</div>
+                        <div id="totalAds" class="stat-value">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">আজকের স্কোর</div>
+                        <div id="todayScore" class="stat-value">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">লেভেল</div>
+                        <div id="level" class="stat-value">1</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">বোনাস</div>
+                        <div id="bonus" class="stat-value">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // Initialize Telegram Web App
+        let tg = window.Telegram.WebApp;
+        let user = null;
+        let score = 0;
+        let totalAdsWatched = 0;
+        let todayScore = 0;
+        let level = 1;
+        let bonus = 0;
+        let isAdPlaying = false;
+
+        // Initialize app
+        window.onload = function() {
+            // Expand the Web App
+            tg.expand();
+            
+            // Set theme colors
+            tg.setHeaderColor('#667eea');
+            tg.setBackgroundColor('#667eea');
+            
+            // Get user data
+            if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                user = tg.initDataUnsafe.user;
+                loadUserData();
+                displayUserInfo();
+            } else {
+                // Fallback for testing outside Telegram
+                displayFallbackUser();
+            }
+        };
+
+        function loadUserData() {
+            // Load saved data from localStorage
+            const savedData = localStorage.getItem(`user_${user.id}`);
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                score = data.score || 0;
+                totalAdsWatched = data.totalAdsWatched || 0;
+                todayScore = data.todayScore || 0;
+                level = data.level || 1;
+                bonus = data.bonus || 0;
+            }
+            updateDisplay();
+        }
+
+        function saveUserData() {
+            if (user) {
+                const data = {
+                    score: score,
+                    totalAdsWatched: totalAdsWatched,
+                    todayScore: todayScore,
+                    level: level,
+                    bonus: bonus,
+                    lastUpdated: new Date().toISOString()
+                };
+                localStorage.setItem(`user_${user.id}`, JSON.stringify(data));
+            }
+        }
+
+        function displayUserInfo() {
+            if (user) {
+                document.getElementById('userName').textContent = `${user.first_name} ${user.last_name || ''}`;
+                document.getElementById('userId').textContent = `ID: ${user.id}`;
+                
+                if (user.photo_url) {
+                    document.getElementById('profilePic').src = user.photo_url;
+                } else {
+                    // Generate avatar from user name
+                    document.getElementById('profilePic').src = `https://ui-avatars.com/api/?name=${user.first_name}&size=120&background=667eea&color=fff`;
+                }
+            }
+        }
+
+        function displayFallbackUser() {
+            document.getElementById('userName').textContent = 'টেস্ট ইউজার';
+            document.getElementById('userId').textContent = 'ID: 123456789';
+            document.getElementById('profilePic').src = 'https://ui-avatars.com/api/?name=Test+User&size=120&background=667eea&color=fff';
+        }
+
+        function updateDisplay() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('totalAds').textContent = totalAdsWatched;
+            document.getElementById('todayScore').textContent = todayScore;
+            document.getElementById('level').textContent = level;
+            document.getElementById('bonus').textContent = bonus;
+            
+            // Update level based on score
+            const newLevel = Math.floor(score / 100) + 1;
+            if (newLevel !== level) {
+                level = newLevel;
+                showNotification(`🎉 কনগ্রাচুলেশন! আপনি লেভেল ${level} এ পৌঁছেছেন!`, 'success');
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        function watchAd() {
+            if (isAdPlaying) return;
+            
+            isAdPlaying = true;
+            const watchBtn = document.getElementById('watchBtn');
+            const adContainer = document.getElementById('adContainer');
+            const timer = document.getElementById('timer');
+            const btnText = document.getElementById('btnText');
+            
+            // Disable button
+            watchBtn.disabled = true;
+            btnText.innerHTML = '<span class="loading-spinner"></span> অ্যাডস লোড হচ্ছে...';
+            
+            // Show ad container
+            adContainer.classList.add('active');
+            
+            // Initialize countdown
+            let timeLeft = 15;
+            timer.textContent = timeLeft;
+            
+            // Start countdown
+            const countdownInterval = setInterval(() => {
+                timeLeft--;
+                timer.textContent = timeLeft;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(countdownInterval);
+                    completeAd();
+                }
+            }, 1000);
+            
+            // Try to show the ad using the provided SDK
+            try {
+                // Check if the ad SDK is available
+                if (typeof show_9777736 !== 'undefined') {
+                    show_9777736();
+                } else {
+                    console.log('Ad SDK not loaded, using simulated ad');
+                }
+            } catch (error) {
+                console.error('Error showing ad:', error);
+            }
+        }
+
+        function completeAd() {
+            const watchBtn = document.getElementById('watchBtn');
+            const adContainer = document.getElementById('adContainer');
+            const btnText = document.getElementById('btnText');
+            
+            // Calculate rewards
+            const baseReward = 10;
+            const levelBonus = Math.floor(level / 2) * 2;
+            const totalReward = baseReward + levelBonus;
+            
+            // Update scores
+            score += totalReward;
+            totalAdsWatched++;
+            todayScore += totalReward;
+            
+            // Random bonus chance
+            if (Math.random() < 0.1) { // 10% chance
+                const bonusAmount = Math.floor(Math.random() * 5) + 1;
+                bonus += bonusAmount;
+                score += bonusAmount;
+                showNotification(`🎁 বোনাস! +${bonusAmount} পয়েন্ট`, 'success');
+            }
+            
+            // Save and update display
+            saveUserData();
+            updateDisplay();
+            
+            // Hide ad container
+            adContainer.classList.remove('active');
+            
+            // Re-enable button
+            watchBtn.disabled = false;
+            btnText.textContent = '🎬 অ্যাডস দেখুন এবং স্কোর আনলক করুন';
+            
+            // Show success notification
+            showNotification(`✅ +${totalReward} পয়েন্ট যোগ হয়েছে!`, 'success');
+            
+            // Send feedback to Telegram
+            if (tg && tg.HapticFeedback) {
+                tg.HapticFeedback.notificationOccurred('success');
+            }
+            
+            isAdPlaying = false;
+        }
+
+        // Handle back button
+        if (tg) {
+            tg.onEvent('backButtonClicked', function() {
+                tg.close();
+            });
+        }
+
+        // Add main button for additional features
+        if (tg) {
+            tg.MainButton.text = 'লিডারবোর্ড';
+            tg.MainButton.color = '#667eea';
+            tg.MainButton.textColor = '#ffffff';
+            tg.MainButton.onClick(function() {
+                showNotification('🏆 লিডারবোর্ড শীঘ্রই আসছে!', 'info');
+            });
+            tg.MainButton.show();
+        }
+    </script>
+</body>
+</html>
