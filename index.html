@@ -1,534 +1,838 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Smart Earn - Premium Ads Income</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="//libtl.com/sdk.js" data-zone="9777736" data-sdk="show_9777736"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Social Heart</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-<!-- Font Awesome for Icons -->
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #eab308; /* Yellow */
+            --primary-dark: #ca8a04;
+            --accent: #ff0000; /* Red */
+            --bg: #f8fafc; /* Light Gray */
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
 
-<!-- Firebase SDK -->
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-app.js";
-import { getDatabase, ref, set, get, child, update } from "https://www.gstatic.com/firebasejs/10.5.0/firebase-database.js";
+        * { box-sizing: border-box; tap-highlight-color: transparent; }
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden; /* App-like feel */
+        }
 
-const firebaseConfig = {
-  apiKey: "AIzaSyAbbvEUnjEnbOPtZJyqL-CUEDy_nAZtGT4",
-  authDomain: "hridoy-f9c90.firebaseapp.com",
-  databaseURL: "https://hridoy-f9c90-default-rtdb.firebaseio.com",
-  projectId: "hridoy-f9c90",
-  storageBucket: "hridoy-f9c90.firebasestorage.app",
-  messagingSenderId: "378490678321",
-  appId: "1:378490678321:web:623f8de0c24dda4dfdb910",
-  measurementId: "G-5X6Z7BWTFY"
-};
+        /* --- Animations --- */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        .fade-in { animation: fadeIn 0.3s ease-out forwards; }
 
-const app = initializeApp(firebaseConfig);
-const db = getDatabase(app);
+        /* --- Utilities --- */
+        .hidden { display: none !important; }
+        .btn { border: none; outline: none; cursor: pointer; transition: transform 0.1s; font-family: inherit; }
+        .btn:active { transform: scale(0.95); }
+        .avatar { object-fit: cover; border-radius: 50%; background: #ddd; }
+        
+        /* --- Auth Screen --- */
+        #auth-view {
+            height: 100vh; display: flex; align-items: center; justify-content: center;
+            background: #fffbeb; padding: 20px; z-index: 1000; position: absolute; width: 100%; top: 0;
+        }
+        .auth-card {
+            background: var(--card); padding: 30px; border-radius: 20px;
+            width: 100%; max-width: 400px; text-align: center;
+            box-shadow: 0 10px 25px rgba(234, 179, 8, 0.2);
+        }
+        .logo-text {
+            font-size: 2rem; font-weight: 700;
+            background: linear-gradient(45deg, var(--primary), var(--accent));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+        }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group input {
+            width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 10px;
+            font-size: 1rem; outline: none; transition: 0.3s;
+        }
+        .input-group input:focus { border-color: var(--primary); }
+        .btn-primary {
+            width: 100%; padding: 12px; background: var(--primary); color: white;
+            font-weight: 600; border-radius: 10px; font-size: 1rem; margin-top: 10px;
+        }
+        .btn-google {
+            width: 100%; padding: 12px; background: #fff; border: 2px solid #eee;
+            color: #333; font-weight: 500; border-radius: 10px; margin-top: 10px;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
 
-const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-const userName = tg?.initDataUnsafe?.user?.first_name || "Unknown";
-const userId = tg?.initDataUnsafe?.user?.id || "unknown_user";
-const photoUrl = tg?.initDataUnsafe?.user?.photo_url || "https://telegram.org/img/t_logo.png";
+        /* --- Main App Layout --- */
+        #app-view { height: 100vh; display: flex; flex-direction: column; }
+        
+        /* Top Header */
+        header {
+            height: 60px; background: var(--card); display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.03); position: sticky; top: 0; z-index: 50;
+        }
+        .brand { font-weight: 700; font-size: 1.2rem; color: var(--primary); }
+        
+        /* Content Area */
+        main { flex: 1; overflow-y: auto; padding-bottom: 90px; position: relative; } /* Padding for nav dock */
 
-document.addEventListener("DOMContentLoaded", () => {
-    document.getElementById("user-name").innerText = userName;
-    document.getElementById("user-photo").src = photoUrl;
-    updateUI();
-});
+        /* Bottom Navigation Dock */
+        .nav-dock {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 70px;
+            background: var(--primary); border-top-left-radius: 20px; border-top-right-radius: 20px;
+            display: flex; justify-content: space-around; align-items: center;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.1); z-index: 100;
+        }
+        .nav-item {
+            color: rgba(255,255,255,0.7); font-size: 1.2rem; position: relative;
+            padding: 10px; transition: 0.3s;
+        }
+        .nav-item.active { color: #fff; transform: scale(1.1); }
+        .nav-item .badge {
+            position: absolute; top: 5px; right: 5px; background: var(--accent);
+            color: white; font-size: 10px; width: 15px; height: 15px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+        }
+        
+        /* Floating Upload Button */
+        .nav-center {
+            background: #fff; color: var(--primary); width: 60px; height: 60px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; transform: translateY(-25px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); border: 4px solid var(--bg);
+        }
 
-const REWARD = 5;
-const MIN_WITHDRAW = 2000;
-const REF_BONUS = 50;
-const MIN_REF_FOR_WITHDRAW = 10;
-const MIN_VIEWS_FOR_WITHDRAW = 500;
-let adTimer = null;
-const AD_DURATION = 15;
+        /* --- Feed View --- */
+        .stories-rail {
+            display: flex; gap: 15px; padding: 15px; overflow-x: auto; background: var(--card);
+            scrollbar-width: none; margin-bottom: 10px;
+        }
+        .story-item { text-align: center; min-width: 60px; }
+        .story-ring {
+            width: 60px; height: 60px; border-radius: 50%; padding: 2px;
+            border: 2px solid var(--primary);
+        }
+        .story-ring.add { border: 2px dashed #ccc; display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 1.2rem; }
+        
+        /* Post Card */
+        .post-card { background: var(--card); margin-bottom: 15px; padding-bottom: 10px; border-radius: 20px; overflow: hidden; }
+        .post-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 15px; }
+        .user-info { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+        .btn-follow {
+            font-size: 0.8rem; font-weight: 600; color: var(--accent); background: none;
+        }
+        .btn-follow.following { color: var(--text-light); }
+        
+        .post-image-container { position: relative; width: 100%; background: #eee; min-height: 200px;}
+        .post-image { width: 100%; display: block; }
+        .heart-overlay {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+            color: white; font-size: 4rem; opacity: 0; pointer-events: none;
+            text-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+        .heart-animate { animation: pop 0.4s ease-out; opacity: 1; transform: translate(-50%, -50%) scale(1); }
 
-function generateReferralCode(length = 6) {
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-    let code = "";
-    for (let i = 0; i < length; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return code;
-}
+        .post-actions { padding: 10px 15px; display: flex; gap: 15px; font-size: 1.4rem; }
+        .action-icon { color: var(--text); cursor: pointer; }
+        .action-icon.liked { color: var(--accent); }
+        .post-caption { padding: 0 15px; font-size: 0.9rem; }
+        .post-caption span { font-weight: 600; margin-right: 5px; }
+        .view-comments { padding: 5px 15px; font-size: 0.8rem; color: var(--text-light); cursor: pointer; }
+        
+        /* Comments Section (Inline) */
+        .comments-section { padding: 5px 15px; display: none; }
+        .comment-input-area { display: flex; margin-top: 5px; }
+        .comment-input-area input { flex: 1; border: none; background: #f1f5f9; padding: 8px; border-radius: 15px; outline: none; }
 
-async function getUserData() {
-  const dbRef = ref(db);
-  const snapshot = await get(child(dbRef, `users/${userId}`));
-  if (snapshot.exists()) {
-    const data = snapshot.val();
-    if (!data.claimedReferrals) data.claimedReferrals = [];
-    if (!data.balance) data.balance = 0;
-    if (!data.views) data.views = 0;
-    if (!data.refCount) data.refCount = 0;
-    if (!data.totalWithdrawn) data.totalWithdrawn = 0;
-    if (!data.referralCode) data.referralCode = generateReferralCode();
-    await update(ref(db, `users/${userId}`), { referralCode: data.referralCode });
-    return data;
-  } else {
-    const defaultData = { 
-        balance: 0, views: 0, refCount: 0, totalWithdrawn: 0, claimedReferrals: [],
-        referralCode: generateReferralCode()
-    };
-    await set(ref(db, `users/${userId}`), defaultData);
-    return defaultData;
-  }
-}
+        /* --- Chat View --- */
+        .chat-list-item {
+            background: var(--card); padding: 15px; margin: 10px; border-radius: 15px;
+            display: flex; align-items: center; gap: 15px; cursor: pointer;
+        }
+        
+        /* Chat Overlay */
+        #chat-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg); z-index: 2000; display: flex; flex-direction: column;
+            transform: translateX(100%); transition: transform 0.3s ease;
+        }
+        #chat-overlay.open { transform: translateX(0); }
+        .chat-header {
+            padding: 15px; background: var(--card); display: flex; align-items: center; gap: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .messages-area { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
+        .message-bubble {
+            max-width: 70%; padding: 10px 15px; border-radius: 20px; font-size: 0.9rem; word-wrap: break-word;
+        }
+        .message-mine { align-self: flex-end; background: var(--primary); color: white; border-bottom-right-radius: 2px; }
+        .message-theirs { align-self: flex-start; background: white; color: var(--text); border-bottom-left-radius: 2px; }
+        .chat-input-bar {
+            padding: 10px; background: white; display: flex; gap: 10px; align-items: center;
+        }
+        .chat-input-bar input { flex: 1; padding: 10px; border-radius: 20px; border: 1px solid #ddd; outline: none; }
 
-async function saveUserData(data) {
-  await update(ref(db, `users/${userId}`), data);
-}
+        /* --- Upload View --- */
+        .upload-container { padding: 20px; height: 100%; text-align: center; }
+        .dropzone {
+            border: 3px dashed #ccc; border-radius: 20px; height: 250px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: #aaa; margin-bottom: 20px; position: relative; overflow: hidden;
+        }
+        .dropzone img { position: absolute; top:0; left:0; width: 100%; height: 100%; object-fit: contain; background: black; }
+        .caption-input { width: 100%; padding: 15px; border: 1px solid #ddd; border-radius: 15px; outline: none; resize: none; }
 
-async function updateUI() {
-  const data = await getUserData();
-  document.getElementById("balanceVal").innerText = data.balance.toFixed(2);
-  document.getElementById("viewsVal").innerText = data.views;
-  document.getElementById("refCountVal").innerText = data.refCount;
-  document.getElementById("withdrawnVal").innerText = data.totalWithdrawn.toFixed(2);
-  
-  // Update progress bars
-  const withdrawProgress = Math.min((data.balance / MIN_WITHDRAW) * 100, 100);
-  document.getElementById("withdrawProgress").style.width = `${withdrawProgress}%`;
-  
-  const refProgress = Math.min((data.refCount / MIN_REF_FOR_WITHDRAW) * 100, 100);
-  document.getElementById("refProgress").style.width = `${refProgress}%`;
-  
-  const viewsProgress = Math.min((data.views / MIN_VIEWS_FOR_WITHDRAW) * 100, 100);
-  document.getElementById("viewsProgress").style.width = `${viewsProgress}%`;
-}
+        /* --- Activity View --- */
+        .notification-item {
+            background: var(--card); padding: 15px; margin: 10px; border-radius: 10px;
+            display: flex; gap: 10px; align-items: center; font-size: 0.9rem;
+        }
+        .notification-item strong { color: var(--primary-dark); }
 
-window.watchAd = async function() {
-  const watchBtn = document.getElementById('watchBtn');
-  const countdownEl = document.getElementById('countdown');
-  const adContainer = document.getElementById('adContainer');
-  
-  watchBtn.disabled = true;
-  watchBtn.classList.add('muted');
-  adContainer.classList.add('active');
-  countdownEl.innerText = `⏳ Please wait ${AD_DURATION} seconds...`;
+        /* --- Profile View --- */
+        .profile-header { background: var(--card); padding: 20px; text-align: center; border-bottom-left-radius: 30px; border-bottom-right-radius: 30px; }
+        .profile-pic-lg { width: 100px; height: 100px; border-radius: 50%; margin: 0 auto 10px; object-fit: cover; border: 4px solid var(--primary); cursor: pointer; }
+        .stats-row { display: flex; justify-content: center; gap: 30px; margin: 15px 0; }
+        .stat-box { text-align: center; }
+        .stat-num { font-weight: 700; font-size: 1.2rem; display: block; }
+        .stat-label { font-size: 0.8rem; color: var(--text-light); }
+        .grid-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; margin-top: 10px; }
+        .grid-img { width: 100%; aspect-ratio: 1/1; object-fit: cover; background: #ddd; }
 
-  try { if (typeof window.show_9777736 === "function") { window.show_9777736(); } } catch (e) {}
-
-  let remaining = AD_DURATION;
-  adTimer = setInterval(async () => {
-    remaining--;
-    countdownEl.innerText = `⏳ Please wait ${remaining} seconds...`;
-    document.getElementById('adProgress').style.width = `${((AD_DURATION - remaining) / AD_DURATION) * 100}%`;
-    
-    if (remaining <= 0) {
-      clearInterval(adTimer);
-      const data = await getUserData();
-      data.balance += REWARD;
-      data.views += 1;
-      await saveUserData(data);
-      countdownEl.innerText = `🎉 You earned ${REWARD.toFixed(2)} BDT!`;
-      document.getElementById('coinSound').play().catch(() => {});
-      watchBtn.disabled = false;
-      watchBtn.classList.remove('muted');
-      adContainer.classList.remove('active');
-      updateUI();
-    }
-  }, 1000);
-};
-
-window.showWithdraw = function() {
-  document.getElementById("withdraw-section").classList.remove("hidden");
-  document.getElementById("ad-section").classList.add("hidden");
-  document.getElementById("referral-section").classList.add("hidden");
-  document.getElementById("dashboard-section").classList.add("hidden");
-};
-
-window.calculateBDT = function() {
-  const amount = parseFloat(document.getElementById("balanceAmount").value) || 0;
-  document.getElementById("bdtValue").innerText = `You will get: ${amount.toFixed(2)} BDT`;
-};
-
-window.submitWithdraw = async function() {
-  const method = document.getElementById("method").value;
-  const amount = parseFloat(document.getElementById("balanceAmount").value);
-  const account = document.getElementById("accountNumber").value.trim();
-  const data = await getUserData();
-  
-  if (isNaN(amount) || amount < MIN_WITHDRAW) return alert(`Minimum withdraw is ${MIN_WITHDRAW} BDT.`);
-  if (!account || account.length < 6) return alert("Please enter a valid account number.");
-  if (amount > data.balance) return alert("You don't have enough balance.");
-  if (data.refCount < MIN_REF_FOR_WITHDRAW) return alert(`You need at least ${MIN_REF_FOR_WITHDRAW} referrals.`);
-  if (data.views < MIN_VIEWS_FOR_WITHDRAW) return alert(`You must watch at least ${MIN_VIEWS_FOR_WITHDRAW} ads before withdrawing.`);
-
-  data.balance -= amount;
-  data.totalWithdrawn += amount;
-  await saveUserData(data);
-  document.getElementById("withdraw-section").innerHTML = `
-    <div class="success-animation">
-      <i class="fas fa-check-circle"></i>
-    </div>
-    <h3>✅ Withdraw request submitted!</h3>
-    <p>Method: ${method.toUpperCase()}</p>
-    <p>Amount: ${amount.toFixed(2)} BDT</p>
-    <p>Account: ${account}</p>
-    <p>We will process your request soon.</p>
-    <button class="btn back-btn" onclick="goBack()">🔙 Back</button>`;
-  updateUI();
-};
-
-window.showReferral = async function() {
-  document.getElementById("referral-section").classList.remove("hidden");
-  document.getElementById("withdraw-section").classList.add("hidden");
-  document.getElementById("ad-section").classList.add("hidden");
-  document.getElementById("dashboard-section").classList.add("hidden");
-  
-  const data = await getUserData();
-  const refLink = `https://t.me/ads25_income_bot?start=${data.referralCode}`;
-  document.getElementById("refLink").innerText = refLink;
-  document.getElementById("refCode").innerText = data.referralCode;
-};
-
-window.copyReferralLink = function() {
-  const ref = document.getElementById("refLink").innerText;
-  navigator.clipboard.writeText(ref).then(() => {
-    const copyBtn = document.getElementById("copyLinkBtn");
-    copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
-    setTimeout(() => {
-      copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy Link';
-    }, 2000);
-  });
-};
-
-window.copyReferralCode = function() {
-  const code = document.getElementById("refCode").innerText;
-  navigator.clipboard.writeText(code).then(() => {
-    const copyBtn = document.getElementById("copyCodeBtn");
-    copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
-    setTimeout(() => {
-      copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy Code';
-    }, 2000);
-  });
-};
-
-window.claimReferralBonus = async function() {
-  const code = document.getElementById("claimCode").value.trim();
-  if (!code) return alert("Enter referral code.");
-  const data = await getUserData();
-  if (code === data.referralCode) return alert("You cannot use your own referral code.");
-  if (data.claimedReferrals.includes(code)) return alert("Already claimed from this code.");
-  const dbRef = ref(db, "users");
-  const allUsers = await get(dbRef);
-  if (!allUsers.exists()) return alert("Invalid referral code.");
-  let referrerId = null;
-  allUsers.forEach((snap) => {
-    const user = snap.val();
-    if (user.referralCode === code) {
-      referrerId = snap.key;
-    }
-  });
-  if (!referrerId) return alert("Invalid referral code.");
-  const referrerPath = ref(db, `users/${referrerId}`);
-  const referrerSnap = await get(referrerPath);
-  if (referrerSnap.exists()) {
-    const referrerData = referrerSnap.val();
-    const newBalance = (referrerData.balance || 0) + REF_BONUS;
-    const newCount = (referrerData.refCount || 0) + 1;
-    await update(referrerPath, { balance: newBalance, refCount: newCount });
-  }
-  data.claimedReferrals.push(code);
-  await saveUserData(data);
-  
-  // Show success animation
-  const claimBtn = document.getElementById("claimBtn");
-  claimBtn.innerHTML = '<i class="fas fa-check"></i> Success!';
-  claimBtn.classList.add("success");
-  setTimeout(() => {
-    claimBtn.innerHTML = 'Claim Bonus';
-    claimBtn.classList.remove("success");
-  }, 3000);
-  
-  updateUI();
-};
-
-window.goBack = function() {
-  document.getElementById("withdraw-section").classList.add("hidden");
-  document.getElementById("referral-section").classList.add("hidden");
-  document.getElementById("ad-section").classList.remove("hidden");
-  document.getElementById("dashboard-section").classList.remove("hidden");
-  updateUI();
-};
-
-window.showNotice = function() { document.getElementById("noticeOverlay").style.display = "flex"; };
-window.closeNotice = function() { document.getElementById("noticeOverlay").style.display = "none"; };
-window.onload = function() { setTimeout(showNotice, 2000); updateUI(); };
-</script>
-
-<style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:'Poppins',sans-serif;}
-body{background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);color:#fff;min-height:100vh;display:flex;justify-content:center;padding:15px;position:relative;overflow-x:hidden;}
-body::before{content:"";position:absolute;top:0;left:0;width:100%;height:100%;background:url('https://picsum.photos/seed/earnmoney/1920/1080.jpg') center/cover no-repeat;opacity:0.1;z-index:-1;}
-.container{width:100%;max-width:480px;display:flex;flex-direction:column;gap:20px;animation:fadeIn 1s ease;}
-@keyframes fadeIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
-
-/* Header */
-.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
-.logo{display:flex;align-items:center;gap:10px;}
-.logo i{font-size:28px;color:#f39c12;}
-.logo h2{font-size:24px;font-weight:700;background:linear-gradient(90deg,#f39c12,#e74c3c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
-.header-btn{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;transition:all 0.3s;}
-.header-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.1);}
-
-/* Cards */
-.card{background:rgba(255,255,255,0.08);border-radius:16px;padding:22px;backdrop-filter:blur(12px);box-shadow:0 0 20px rgba(79,70,229,0.3);border:1px solid rgba(255,255,255,0.1);transition:all 0.3s;}
-.card:hover{transform:translateY(-3px);box-shadow:0 0 30px rgba(99,102,241,0.5);}
-
-/* Profile */
-.profile{display:flex;align-items:center;gap:15px;position:relative;}
-.profile img{width:70px;height:70px;border-radius:50%;border:3px solid #f39c12;box-shadow:0 0 15px rgba(243,156,18,0.6);}
-.profile-info h3{font-size:20px;margin-bottom:5px;}
-.profile-info p{font-size:14px;opacity:0.8;}
-.user-level{position:absolute;top:0;right:0;background:#f39c12;color:#fff;font-size:12px;padding:3px 8px;border-radius:20px;font-weight:600;}
-
-/* Stats */
-.stats{display:flex;justify-content:space-between;gap:10px;}
-.stat-box{flex:1;background:rgba(255,255,255,0.1);padding:15px 10px;border-radius:12px;text-align:center;border:1px solid rgba(255,255,255,0.15);position:relative;overflow:hidden;}
-.stat-box::before{content:"";position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,#f39c12,#e74c3c);}
-.stat-box i{font-size:20px;margin-bottom:5px;color:#f39c12;}
-.stat-box h4{color:#c7d2fe;font-size:12px;margin-bottom:5px;}
-.stat-box p{font-weight:bold;font-size:18px;}
-
-/* Progress Bars */
-.progress-container{margin-top:8px;height:6px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden;}
-.progress-bar{height:100%;background:linear-gradient(90deg,#f39c12,#e74c3c);border-radius:3px;transition:width 0.5s ease;}
-
-/* Buttons */
-.btn{width:100%;padding:14px;border:none;border-radius:12px;background:linear-gradient(90deg,#f39c12,#e74c3c);color:#fff;font-weight:600;cursor:pointer;margin-top:10px;transition:.3s;display:flex;align-items:center;justify-content:center;gap:8px;}
-.btn:hover{transform:scale(1.03);box-shadow:0 0 20px rgba(243,156,18,0.6);}
-.btn i{font-size:16px;}
-.btn.muted{background:linear-gradient(90deg,#95a5a6,#7f8c8d);cursor:not-allowed;}
-.btn.success{background:linear-gradient(90deg,#2ecc71,#27ae60);}
-.back-btn{background:linear-gradient(90deg,#6b7280,#4b5563);}
-
-/* Ad Section */
-#adContainer{position:relative;overflow:hidden;border-radius:12px;margin-top:15px;}
-#adContainer.active{background:rgba(0,0,0,0.2);padding:15px;}
-#adProgress{height:4px;background:linear-gradient(90deg,#f39c12,#e74c3c);border-radius:2px;width:0;transition:width 1s linear;}
-
-/* Form Elements */
-input,select{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);color:#fff;transition:all 0.3s;}
-input:focus,select:focus{outline:none;border-color:#f39c12;background:rgba(255,255,255,0.15);}
-select option{background:#1a1a2e;}
-
-/* Hidden Elements */
-.hidden{display:none;}
-
-/* Notice Overlay */
-#noticeOverlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);display:none;justify-content:center;align-items:center;z-index:999;}
-.notice-card{background:rgba(255,255,255,0.1);color:#fff;width:90%;max-width:380px;padding:25px 20px;border-radius:16px;text-align:center;box-shadow:0 0 25px rgba(243,156,18,0.6);position:relative;border:1px solid rgba(255,255,255,0.2);}
-.close-btn{position:absolute;top:10px;right:15px;font-size:25px;color:#fff;cursor:pointer;transition:0.3s;}
-.close-btn:hover{color:#f39c12;transform:scale(1.2);}
-
-/* Success Animation */
-.success-animation{font-size:60px;color:#2ecc71;margin-bottom:15px;animation:successPulse 1s ease;}
-@keyframes successPulse{0%{transform:scale(0);opacity:0;}50%{transform:scale(1.2);}100%{transform:scale(1);opacity:1;}}
-
-/* Referral Section */
-.referral-link{background:rgba(255,255,255,0.05);padding:10px;border-radius:8px;margin:10px 0;font-size:14px;word-break:break-all;border:1px dashed rgba(255,255,255,0.3);}
-.referral-code{font-size:24px;font-weight:bold;color:#f39c12;text-align:center;margin:15px 0;letter-spacing:2px;}
-
-/* Dashboard */
-.dashboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;}
-.dashboard-item{background:rgba(255,255,255,0.05);padding:15px;border-radius:12px;text-align:center;border:1px solid rgba(255,255,255,0.1);}
-.dashboard-item i{font-size:24px;color:#f39c12;margin-bottom:5px;}
-.dashboard-item h4{font-size:14px;margin-bottom:5px;}
-.dashboard-item p{font-size:18px;font-weight:bold;}
-
-/* Responsive */
-@media (max-width: 480px) {
-  .stats{flex-direction:column;}
-  .stat-box{display:flex;align-items:center;justify-content:space-between;text-align:left;}
-  .stat-box i{margin-bottom:0;margin-right:10px;}
-  .dashboard-grid{grid-template-columns:1fr;}
-}
-</style>
+        /* Loader */
+        .loader {
+            border: 3px solid #f3f3f3; border-top: 3px solid var(--primary);
+            border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
 </head>
 <body>
 
-<div class="container">
-<div class="header">
-  <div class="logo">
-    <i class="fas fa-coins"></i>
-    <h2>SMART EARN</h2>
-  </div>
-  <div class="header-btn" onclick="showNotice()">
-    <i class="fas fa-bell"></i>
-  </div>
-</div>
+    <div id="auth-view">
+        <div class="auth-card fade-in">
+            <div class="logo-text"><i class="fas fa-heart"></i> Social Heart</div>
+            <div class="input-group">
+                <input type="email" id="email-in" placeholder="Email Address">
+            </div>
+            <div class="input-group">
+                <input type="password" id="pass-in" placeholder="Password">
+            </div>
+            <button class="btn btn-primary" id="btn-login">Login / Sign Up</button>
+            <div style="margin: 15px 0; font-size: 0.8rem; color: #888;">OR</div>
+            <button class="btn btn-google" id="btn-google">
+                <i class="fab fa-google"></i> Continue with Google
+            </button>
+            <p id="auth-msg" style="color:red; font-size: 0.8rem; margin-top:10px;"></p>
+        </div>
+    </div>
 
-<div class="card profile">
-  <img id="user-photo" src="https://telegram.org/img/t_logo.png">
-  <div class="profile-info">
-    <div id="user-name">Loading...</div>
-    <p>Premium Member</p>
-  </div>
-  <div class="user-level">GOLD</div>
-</div>
+    <div id="app-view" class="hidden">
+        <header>
+            <div class="brand"><i class="fas fa-heart"></i> Social Heart</div>
+            <i class="fas fa-paper-plane" style="color: var(--primary); font-size: 1.2rem;" onclick="switchTab('chat')"></i>
+        </header>
 
-<div class="card" id="dashboard-section">
-  <h3 style="margin-bottom:15px;text-align:center;">Your Dashboard</h3>
-  <div class="dashboard-grid">
-    <div class="dashboard-item">
-      <i class="fas fa-wallet"></i>
-      <h4>Balance</h4>
-      <p id="balanceVal">0</p>
-    </div>
-    <div class="dashboard-item">
-      <i class="fas fa-eye"></i>
-      <h4>Ads Watched</h4>
-      <p id="viewsVal">0</p>
-    </div>
-    <div class="dashboard-item">
-      <i class="fas fa-users"></i>
-      <h4>Referrals</h4>
-      <p id="refCountVal">0</p>
-    </div>
-    <div class="dashboard-item">
-      <i class="fas fa-hand-holding-usd"></i>
-      <h4>Total Withdrawn</h4>
-      <p id="withdrawnVal">0</p>
-    </div>
-  </div>
-</div>
+        <main id="main-content">
+            <div id="view-home" class="view-section fade-in">
+                <div class="stories-rail" id="stories-rail">
+                    <div class="story-item" onclick="openStoryUpload()">
+                        <div class="story-ring add">+</div>
+                        <div style="font-size:0.7rem; margin-top:5px;">Add</div>
+                    </div>
+                    </div>
+                <div id="feed-container">
+                    </div>
+                <div style="text-align:center; padding: 20px; color:#aaa;" id="feed-loader">
+                    <div class="loader"></div>
+                </div>
+            </div>
 
-<div class="card" id="ad-section">
-  <h3 style="margin-bottom:15px;text-align:center;">Earn Money</h3>
-  <div style="display:flex;justify-content:space-around;margin-bottom:15px;">
-    <div style="text-align:center;">
-      <i class="fas fa-ad" style="font-size:24px;color:#f39c12;margin-bottom:5px;"></i>
-      <p>5 BDT per Ad</p>
-    </div>
-    <div style="text-align:center;">
-      <i class="fas fa-user-plus" style="font-size:24px;color:#f39c12;margin-bottom:5px;"></i>
-      <p>50 BDT per Referral</p>
-    </div>
-  </div>
-  <button class="btn" id="watchBtn" onclick="watchAd()">
-    <i class="fas fa-play-circle"></i> Watch Ad & Earn
-  </button>
-  <div id="adContainer">
-    <div id="adProgress"></div>
-    <p id="countdown" style="text-align:center;margin-top:10px;"></p>
-  </div>
-</div>
+            <div id="view-chat" class="view-section hidden fade-in">
+                <div class="chat-list-item" onclick="openChat('global', 'Global Chat')">
+                    <div class="avatar" style="width:50px; height:50px; background:var(--primary); display:flex; align-items:center; justify-content:center; color:white;"><i class="fas fa-globe"></i></div>
+                    <div>
+                        <div style="font-weight:600;">Global Channel</div>
+                        <div style="font-size:0.8rem; color:#888;">Talk to everyone!</div>
+                    </div>
+                </div>
+                <div id="chat-users-list"></div>
+            </div>
 
-<div class="card">
-  <div style="display:flex;gap:10px;">
-    <button class="btn" onclick="showWithdraw()">
-      <i class="fas fa-money-bill-wave"></i> Withdraw
-    </button>
-    <button class="btn" onclick="showReferral()">
-      <i class="fas fa-share-alt"></i> Refer & Earn
-    </button>
-  </div>
-</div>
+            <div id="view-upload" class="view-section hidden fade-in">
+                <div class="upload-container">
+                    <h2>New Post</h2>
+                    <div class="dropzone" id="upload-dropzone" onclick="document.getElementById('file-input').click()">
+                        <p><i class="fas fa-image" style="font-size:2rem;"></i><br>Tap to select image</p>
+                        <img id="preview-img" class="hidden">
+                    </div>
+                    <textarea class="caption-input" id="caption-in" rows="3" placeholder="Write a caption..."></textarea>
+                    <button class="btn btn-primary" id="btn-publish">Publish Post</button>
+                    <input type="file" id="file-input" accept="image/*" hidden>
+                </div>
+            </div>
 
-<div class="card hidden" id="withdraw-section">
-  <h3 style="margin-bottom:15px;text-align:center;">Withdraw Balance</h3>
-  <select id="method">
-    <option value="bkash">Bkash</option>
-    <option value="nagad">Nagad</option>
-  </select>
-  <input type="number" id="balanceAmount" placeholder="Enter Amount" oninput="calculateBDT()">
-  <p id="bdtValue" style="text-align:center;font-size:18px;font-weight:bold;color:#f39c12;">You will get: 0 BDT</p>
-  
-  <div style="margin:15px 0;">
-    <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
-      <span>Withdraw Progress</span>
-      <span id="withdrawPercent">0%</span>
-    </div>
-    <div class="progress-container">
-      <div class="progress-bar" id="withdrawProgress"></div>
-    </div>
-    <p style="font-size:12px;margin-top:5px;">Minimum: 2000 BDT</p>
-  </div>
-  
-  <input type="text" id="accountNumber" placeholder="Enter your account number">
-  <button class="btn" onclick="submitWithdraw()">
-    <i class="fas fa-paper-plane"></i> Submit Withdraw Request
-  </button>
-  <button class="btn back-btn" onclick="goBack()">
-    <i class="fas fa-arrow-left"></i> Back
-  </button>
-</div>
+            <div id="view-activity" class="view-section hidden fade-in">
+                <h3 style="padding: 0 15px;">Notifications</h3>
+                <div id="notifications-list"></div>
+            </div>
 
-<div class="card hidden" id="referral-section">
-  <h3 style="margin-bottom:15px;text-align:center;">Your Referral Details</h3>
-  
-  <div style="margin-bottom:20px;">
-    <h4 style="margin-bottom:10px;">Your Referral Link</h4>
-    <div class="referral-link" id="refLink">https://t.me/ads25_income_bot?start=ref</div>
-    <button class="btn" id="copyLinkBtn" onclick="copyReferralLink()">
-      <i class="fas fa-copy"></i> Copy Link
-    </button>
-  </div>
-  
-  <div style="margin-bottom:20px;">
-    <h4 style="margin-bottom:10px;">Your Referral Code</h4>
-    <div class="referral-code" id="refCode">Loading...</div>
-    <button class="btn" id="copyCodeBtn" onclick="copyReferralCode()">
-      <i class="fas fa-copy"></i> Copy Code
-    </button>
-  </div>
-  
-  <div style="margin-bottom:20px;">
-    <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
-      <span>Referral Progress</span>
-      <span id="refPercent">0%</span>
-    </div>
-    <div class="progress-container">
-      <div class="progress-bar" id="refProgress"></div>
-    </div>
-    <p style="font-size:12px;margin-top:5px;">Minimum: 10 Referrals</p>
-  </div>
-  
-  <div style="margin-bottom:20px;">
-    <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
-      <span>Ads Watched Progress</span>
-      <span id="viewsPercent">0%</span>
-    </div>
-    <div class="progress-container">
-      <div class="progress-bar" id="viewsProgress"></div>
-    </div>
-    <p style="font-size:12px;margin-top:5px;">Minimum: 500 Ads</p>
-  </div>
-  
-  <div style="margin-top:20px;">
-    <h4 style="margin-bottom:10px;">Claim Bonus Using Referral Code</h4>
-    <input type="text" id="claimCode" placeholder="Enter referral code">
-    <button class="btn" id="claimBtn" onclick="claimReferralBonus()">
-      <i class="fas fa-gift"></i> Claim Bonus
-    </button>
-  </div>
-  
-  <button class="btn back-btn" onclick="goBack()">
-    <i class="fas fa-arrow-left"></i> Back
-  </button>
-</div>
-</div>
+            <div id="view-profile" class="view-section hidden fade-in">
+                <div class="profile-header">
+                    <i class="fas fa-sign-out-alt" style="position:absolute; top:80px; right:20px; color:var(--accent); cursor:pointer;" onclick="doLogout()"></i>
+                    <img src="" id="profile-pic" class="profile-pic-lg" onclick="document.getElementById('avatar-input').click()">
+                    <h2 id="profile-name" style="margin:5px 0;">Loading...</h2>
+                    <button class="btn" style="font-size:0.8rem; color:var(--primary-dark);" onclick="editProfile()">Edit Profile</button>
+                    
+                    <div class="stats-row">
+                        <div class="stat-box"><span class="stat-num" id="stat-posts">0</span><span class="stat-label">Posts</span></div>
+                        <div class="stat-box"><span class="stat-num" id="stat-followers">0</span><span class="stat-label">Followers</span></div>
+                        <div class="stat-box"><span class="stat-num" id="stat-following">0</span><span class="stat-label">Following</span></div>
+                    </div>
+                </div>
+                <div class="grid-gallery" id="profile-grid"></div>
+                <input type="file" id="avatar-input" accept="image/*" hidden>
+            </div>
+        </main>
 
-<audio id="coinSound"><source src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3" type="audio/mpeg"></audio>
+        <nav class="nav-dock">
+            <div class="nav-item active" onclick="switchTab('home')" id="nav-home"><i class="fas fa-home"></i></div>
+            <div class="nav-item" onclick="switchTab('chat')" id="nav-chat"><i class="fas fa-comment-alt"></i><span class="badge hidden" id="badge-chat">0</span></div>
+            <div class="nav-center" onclick="switchTab('upload')"><i class="fas fa-plus"></i></div>
+            <div class="nav-item" onclick="switchTab('activity')" id="nav-activity"><i class="fas fa-heart"></i><span class="badge hidden" id="badge-activity">0</span></div>
+            <div class="nav-item" onclick="switchTab('profile')" id="nav-profile"><i class="fas fa-user"></i></div>
+        </nav>
+    </div>
 
-<div id="noticeOverlay">
-  <div class="notice-card">
-    <span class="close-btn" onclick="closeNotice()">✖</span>
-    <i class="fas fa-bell" style="font-size:40px;color:#f39c12;margin-bottom:15px;"></i>
-    <p>আসসালামু আলাইকুম প্রিয় গ্রাহক ❤️<br><br>
-    আমাদের অফিসিয়াল Telegram চ্যানেলে অবশ্যই যোগ দিন সর্বশেষ আপডেট পেতে👇</p>
-    <a href="https://t.me/work_from_home2023" class="btn" target="_blank">
-      <i class="fas fa-paper-plane"></i> Join Channel
-    </a>
-  </div>
-</div>
+    <div id="chat-overlay">
+        <div class="chat-header">
+            <i class="fas fa-arrow-left" onclick="closeChat()"></i>
+            <span id="chat-title" style="font-weight:600; font-size:1.1rem;">Chat</span>
+        </div>
+        <div class="messages-area" id="messages-area"></div>
+        <div class="chat-input-bar">
+            <input type="text" id="msg-input" placeholder="Type a message...">
+            <i class="fas fa-paper-plane" style="color:var(--primary); padding:10px;" onclick="sendMessage()"></i>
+        </div>
+    </div>
 
+    <script type="module">
+        // --- FIREBASE SETUP ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+        import { getDatabase, ref, set, push, onValue, update, get, child, remove, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAbbvEUnjEnbOPtZJyqL-CUEDy_nAZtGT4",
+            authDomain: "hridoy-f9c90.firebaseapp.com",
+            databaseURL: "https://hridoy-f9c90-default-rtdb.firebaseio.com",
+            projectId: "hridoy-f9c90",
+            storageBucket: "hridoy-f9c90.firebasestorage.app",
+            messagingSenderId: "378490678321",
+            appId: "1:378490678321:web:623f8de0c24dda4dfdb910",
+            measurementId: "G-5X6Z7BWTFY"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+        
+        // --- STATE & VARS ---
+        let currentUser = null;
+        let currentChatId = null; 
+        
+        // --- AUTHENTICATION ---
+        const authView = document.getElementById('auth-view');
+        const appView = document.getElementById('app-view');
+        const authMsg = document.getElementById('auth-msg');
+
+        // Email Login/Signup Logic
+        document.getElementById('btn-login').addEventListener('click', async () => {
+            const email = document.getElementById('email-in').value;
+            const pass = document.getElementById('pass-in').value;
+            authMsg.textContent = "Processing...";
+            
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+            } catch (error) {
+                if(error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+                    // Try Create
+                    try {
+                        const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+                        await initUserProfile(userCredential.user);
+                    } catch (createErr) {
+                        authMsg.textContent = createErr.message;
+                    }
+                } else {
+                    authMsg.textContent = error.message;
+                }
+            }
+        });
+
+        // Google Login
+        document.getElementById('btn-google').addEventListener('click', async () => {
+             const provider = new GoogleAuthProvider();
+             try {
+                 const result = await signInWithPopup(auth, provider);
+                 // Check if profile exists, if not init
+                 const snap = await get(child(ref(db), `users/${result.user.uid}`));
+                 if(!snap.exists()) await initUserProfile(result.user);
+             } catch (error) {
+                 authMsg.textContent = error.message;
+             }
+        });
+
+        async function initUserProfile(user) {
+            await set(ref(db, 'users/' + user.uid), {
+                username: user.displayName || user.email.split('@')[0],
+                photo: user.photoURL || 'https://via.placeholder.com/150',
+                uid: user.uid,
+                email: user.email
+            });
+        }
+
+        // Auth Observer
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                authView.classList.add('hidden');
+                appView.classList.remove('hidden');
+                loadAppData();
+            } else {
+                currentUser = null;
+                authView.classList.remove('hidden');
+                appView.classList.add('hidden');
+            }
+        });
+
+        window.doLogout = () => signOut(auth);
+
+        // --- NAVIGATION ---
+        window.switchTab = (tabName) => {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const navItem = document.getElementById(`nav-${tabName}`);
+            if(navItem) navItem.classList.add('active');
+
+            if(tabName === 'home') loadFeed();
+            if(tabName === 'profile') loadProfile();
+            if(tabName === 'chat') { 
+                loadChatList(); 
+                document.getElementById('badge-chat').classList.add('hidden'); 
+            }
+            if(tabName === 'activity') {
+                document.getElementById('badge-activity').classList.add('hidden');
+            }
+        };
+
+        // --- IMAGE PROCESSING (CANVAS) ---
+        function processImage(file, maxWidth = 800) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    img.onload = () => {
+                        const elem = document.createElement('canvas');
+                        const scaleFactor = maxWidth / img.width;
+                        elem.width = maxWidth;
+                        elem.height = img.height * scaleFactor;
+                        const ctx = elem.getContext('2d');
+                        ctx.drawImage(img, 0, 0, elem.width, elem.height);
+                        // Compress to JPEG 0.7 quality
+                        resolve(elem.toDataURL('image/jpeg', 0.7)); 
+                    }
+                    img.onerror = (err) => reject(err);
+                }
+            });
+        }
+
+        // --- UPLOAD POST ---
+        const fileInput = document.getElementById('file-input');
+        const previewImg = document.getElementById('preview-img');
+        let selectedFileBase64 = null;
+
+        fileInput.addEventListener('change', async (e) => {
+            if(e.target.files[0]){
+                previewImg.src = URL.createObjectURL(e.target.files[0]);
+                previewImg.classList.remove('hidden');
+                document.querySelector('#upload-dropzone p').classList.add('hidden');
+                
+                // Compress immediately
+                selectedFileBase64 = await processImage(e.target.files[0]);
+            }
+        });
+
+        document.getElementById('btn-publish').addEventListener('click', async () => {
+            const caption = document.getElementById('caption-in').value;
+            if(!selectedFileBase64) return alert("Select an image first!");
+            
+            const btn = document.getElementById('btn-publish');
+            btn.innerHTML = '<div class="loader"></div>'; 
+            
+            const newPostKey = push(child(ref(db), 'posts')).key;
+            const postData = {
+                uid: currentUser.uid,
+                image: selectedFileBase64,
+                caption: caption,
+                timestamp: serverTimestamp(),
+                likes: 0
+            };
+
+            await set(ref(db, 'posts/' + newPostKey), postData);
+            
+            // Reset
+            selectedFileBase64 = null;
+            previewImg.classList.add('hidden');
+            document.querySelector('#upload-dropzone p').classList.remove('hidden');
+            document.getElementById('caption-in').value = '';
+            btn.innerHTML = 'Publish Post';
+            switchTab('home');
+        });
+
+        // --- FEED LOGIC ---
+        function loadFeed() {
+            const feedContainer = document.getElementById('feed-container');
+            const loader = document.getElementById('feed-loader');
+            
+            const postsRef = ref(db, 'posts');
+            onValue(postsRef, (snapshot) => {
+                loader.classList.add('hidden');
+                feedContainer.innerHTML = '';
+                const data = snapshot.val();
+                if(!data) return;
+
+                const postsArray = Object.entries(data).reverse(); // Newest first
+
+                postsArray.forEach(async ([key, post]) => {
+                    // Fetch user info for post
+                    const userSnap = await get(child(ref(db), `users/${post.uid}`));
+                    const user = userSnap.val() || { username: 'Unknown', photo: '' };
+                    
+                    // Check if I like it
+                    const isLiked = post.likesList && post.likesList[currentUser.uid];
+                    
+                    // Check follow status
+                    let isFollowing = false;
+                    if(post.uid !== currentUser.uid) {
+                        const fSnap = await get(child(ref(db), `following/${currentUser.uid}/${post.uid}`));
+                        isFollowing = fSnap.exists();
+                    }
+
+                    const card = document.createElement('div');
+                    card.className = 'post-card fade-in';
+                    card.innerHTML = `
+                        <div class="post-header">
+                            <div class="user-info">
+                                <img src="${user.photo}" class="avatar" style="width:35px; height:35px;">
+                                <span>${user.username}</span>
+                            </div>
+                            ${post.uid !== currentUser.uid ? 
+                                `<button class="btn btn-follow ${isFollowing?'following':''}" onclick="toggleFollow('${post.uid}', this)">
+                                    ${isFollowing ? 'Following' : 'Follow'}
+                                </button>` : ''}
+                        </div>
+                        <div class="post-image-container" ondblclick="handleLike('${key}', '${post.uid}')">
+                            <img src="${post.image}" class="post-image">
+                            <div class="heart-overlay" id="heart-${key}"><i class="fas fa-heart"></i></div>
+                        </div>
+                        <div class="post-actions">
+                            <i class="fas fa-heart action-icon ${isLiked ? 'liked' : ''}" onclick="handleLike('${key}', '${post.uid}')" id="btn-like-${key}"></i>
+                            <i class="far fa-comment action-icon" onclick="toggleComments('${key}')"></i>
+                        </div>
+                        <div style="padding:0 15px; font-weight:700; font-size:0.8rem; margin-bottom:5px;">${post.likes || 0} Likes</div>
+                        <div class="post-caption"><span>${user.username}</span> ${post.caption}</div>
+                        <div class="view-comments" onclick="toggleComments('${key}')">View comments</div>
+                        <div class="comments-section" id="comments-${key}">
+                            <div id="comment-list-${key}"></div>
+                            <div class="comment-input-area">
+                                <input type="text" placeholder="Add a comment..." id="input-comment-${key}">
+                                <button class="btn" style="color:var(--primary);" onclick="postComment('${key}', '${post.uid}')">Post</button>
+                            </div>
+                        </div>
+                    `;
+                    feedContainer.appendChild(card);
+                    loadComments(key);
+                });
+            }, { onlyOnce: true }); // optimize read
+        }
+
+        window.handleLike = async (postId, postOwnerId) => {
+            const postRef = ref(db, `posts/${postId}`);
+            const likeRef = ref(db, `posts/${postId}/likesList/${currentUser.uid}`);
+            
+            const snap = await get(likeRef);
+            if(snap.exists()) {
+                // Unlike
+                await remove(likeRef);
+                // Update count (atomic is safer but simple here)
+                const pSnap = await get(postRef);
+                await update(postRef, { likes: (pSnap.val().likes || 1) - 1 });
+                document.getElementById(`btn-like-${postId}`).classList.remove('liked');
+            } else {
+                // Like
+                const heart = document.getElementById(`heart-${postId}`);
+                heart.classList.add('heart-animate');
+                setTimeout(() => heart.classList.remove('heart-animate'), 500);
+
+                await set(likeRef, true);
+                const pSnap = await get(postRef);
+                await update(postRef, { likes: (pSnap.val().likes || 0) + 1 });
+                document.getElementById(`btn-like-${postId}`).classList.add('liked');
+
+                // Notify
+                if(postOwnerId !== currentUser.uid) {
+                    push(ref(db, `notifications/${postOwnerId}`), {
+                        text: `liked your post.`,
+                        from: currentUser.uid,
+                        timestamp: serverTimestamp()
+                    });
+                }
+            }
+        };
+
+        window.toggleFollow = async (targetUid, btn) => {
+            const refPath = `following/${currentUser.uid}/${targetUid}`;
+            const snap = await get(ref(db, refPath));
+            
+            if(snap.exists()){
+                await remove(ref(db, refPath));
+                await remove(ref(db, `followers/${targetUid}/${currentUser.uid}`));
+                btn.textContent = "Follow";
+                btn.classList.remove('following');
+            } else {
+                await set(ref(db, refPath), true);
+                await set(ref(db, `followers/${targetUid}/${currentUser.uid}`), true);
+                btn.textContent = "Following";
+                btn.classList.add('following');
+                
+                push(ref(db, `notifications/${targetUid}`), {
+                    text: `started following you.`,
+                    from: currentUser.uid,
+                    timestamp: serverTimestamp()
+                });
+            }
+        };
+
+        window.toggleComments = (key) => {
+            const section = document.getElementById(`comments-${key}`);
+            section.style.display = section.style.display === 'block' ? 'none' : 'block';
+        };
+
+        window.postComment = async (postId, postOwnerId) => {
+            const input = document.getElementById(`input-comment-${postId}`);
+            if(!input.value) return;
+            
+            await push(ref(db, `posts/${postId}/comments`), {
+                text: input.value,
+                uid: currentUser.uid,
+                username: (await get(child(ref(db), `users/${currentUser.uid}`))).val().username
+            });
+            input.value = '';
+            loadComments(postId); // Refresh
+        };
+
+        function loadComments(postId) {
+            onValue(ref(db, `posts/${postId}/comments`), (snap) => {
+                const list = document.getElementById(`comment-list-${postId}`);
+                if(!list) return;
+                list.innerHTML = '';
+                const data = snap.val();
+                if(data) {
+                    Object.values(data).forEach(c => {
+                        const div = document.createElement('div');
+                        div.style.fontSize = '0.85rem';
+                        div.innerHTML = `<b>${c.username}</b> ${c.text}`;
+                        list.appendChild(div);
+                    });
+                }
+            });
+        }
+
+        // --- CHAT LOGIC ---
+        function loadChatList() {
+            const list = document.getElementById('chat-users-list');
+            list.innerHTML = ''; // Clear
+            // Load all users for demo (in production, use friends list)
+            onValue(ref(db, 'users'), (snap) => {
+                const users = snap.val();
+                if(!users) return;
+                Object.values(users).forEach(u => {
+                    if(u.uid === currentUser.uid) return;
+                    const item = document.createElement('div');
+                    item.className = 'chat-list-item';
+                    item.innerHTML = `
+                        <img src="${u.photo}" class="avatar" style="width:50px; height:50px;">
+                        <div>
+                            <div style="font-weight:600;">${u.username}</div>
+                            <div style="font-size:0.8rem; color:#888;">Tap to chat</div>
+                        </div>
+                    `;
+                    item.onclick = () => openChat(u.uid, u.username);
+                    list.appendChild(item);
+                });
+            }, { onlyOnce: true });
+        }
+
+        window.openChat = (targetId, targetName) => {
+            currentChatId = targetId;
+            document.getElementById('chat-title').textContent = targetName;
+            document.getElementById('chat-overlay').classList.add('open');
+            loadMessages();
+        };
+
+        window.closeChat = () => {
+            document.getElementById('chat-overlay').classList.remove('open');
+            currentChatId = null;
+        };
+
+        window.sendMessage = async () => {
+            const input = document.getElementById('msg-input');
+            const text = input.value;
+            if(!text) return;
+            
+            let path = 'chats/global'; // Default global
+            if(currentChatId !== 'global') {
+                // Generate canonical private path (smallerUid_largerUid)
+                const id1 = currentUser.uid < currentChatId ? currentUser.uid : currentChatId;
+                const id2 = currentUser.uid < currentChatId ? currentChatId : currentUser.uid;
+                path = `private_chats/${id1}_${id2}`;
+            }
+
+            await push(ref(db, path), {
+                text: text,
+                uid: currentUser.uid,
+                username: (await get(child(ref(db), `users/${currentUser.uid}`))).val().username,
+                timestamp: serverTimestamp()
+            });
+            input.value = '';
+        };
+
+        function loadMessages() {
+            const area = document.getElementById('messages-area');
+            area.innerHTML = '';
+            
+            let path = 'chats/global';
+            if(currentChatId !== 'global') {
+                const id1 = currentUser.uid < currentChatId ? currentUser.uid : currentChatId;
+                const id2 = currentUser.uid < currentChatId ? currentChatId : currentUser.uid;
+                path = `private_chats/${id1}_${id2}`;
+            }
+
+            // Realtime listener
+            onValue(ref(db, path), (snap) => {
+                area.innerHTML = '';
+                const msgs = snap.val();
+                if(msgs) {
+                    Object.values(msgs).forEach(m => {
+                        const bubble = document.createElement('div');
+                        const isMine = m.uid === currentUser.uid;
+                        bubble.className = `message-bubble ${isMine ? 'message-mine' : 'message-theirs'}`;
+                        if(!isMine && currentChatId === 'global') {
+                            bubble.innerHTML = `<span style="font-size:0.7rem; font-weight:bold; display:block;">${m.username}</span>${m.text}`;
+                        } else {
+                            bubble.textContent = m.text;
+                        }
+                        area.appendChild(bubble);
+                    });
+                    area.scrollTop = area.scrollHeight;
+                }
+            });
+        }
+
+        // --- PROFILE & OTHER ---
+        async function loadProfile() {
+            const uid = currentUser.uid;
+            const uRef = ref(db, `users/${uid}`);
+            const uSnap = await get(uRef);
+            const data = uSnap.val();
+            
+            document.getElementById('profile-name').textContent = data.username;
+            document.getElementById('profile-pic').src = data.photo;
+            
+            // Get stats
+            const postsSnap = await get(ref(db, 'posts')); // Inefficient for large DB, ok for demo
+            let myPosts = [];
+            if(postsSnap.exists()) {
+                myPosts = Object.values(postsSnap.val()).filter(p => p.uid === uid);
+            }
+            document.getElementById('stat-posts').textContent = myPosts.length;
+            
+            // Grid
+            const grid = document.getElementById('profile-grid');
+            grid.innerHTML = '';
+            myPosts.forEach(p => {
+                const img = document.createElement('img');
+                img.src = p.image;
+                img.className = 'grid-img';
+                grid.appendChild(img);
+            });
+        }
+
+        // Avatar Update
+        document.getElementById('avatar-input').addEventListener('change', async (e) => {
+            if(e.target.files[0]) {
+                const b64 = await processImage(e.target.files[0], 200);
+                await update(ref(db, `users/${currentUser.uid}`), { photo: b64 });
+                document.getElementById('profile-pic').src = b64;
+            }
+        });
+        
+        window.editProfile = async () => {
+            const newName = prompt("Enter new username:");
+            if(newName) {
+                await update(ref(db, `users/${currentUser.uid}`), { username: newName });
+                loadProfile();
+            }
+        };
+
+        // --- NOTIFICATIONS & BADGES ---
+        function loadAppData() {
+            // Listen for notifications
+            const notifRef = ref(db, `notifications/${currentUser.uid}`);
+            onValue(notifRef, async (snap) => {
+                const list = document.getElementById('notifications-list');
+                list.innerHTML = '';
+                const data = snap.val();
+                if(!data) return;
+                
+                // Show badge if not on activity tab
+                if(document.getElementById('view-activity').classList.contains('hidden')){
+                    const badge = document.getElementById('badge-activity');
+                    badge.textContent = Object.keys(data).length;
+                    badge.classList.remove('hidden');
+                }
+
+                const entries = Object.entries(data).reverse();
+                for (const [key, n] of entries) {
+                    // Fetch sender name
+                    const senderSnap = await get(child(ref(db), `users/${n.from}`));
+                    const senderName = senderSnap.exists() ? senderSnap.val().username : "Someone";
+                    
+                    const el = document.createElement('div');
+                    el.className = 'notification-item';
+                    el.innerHTML = `
+                        <div style="width:10px; height:10px; background:var(--primary); border-radius:50%;"></div>
+                        <div><strong>${senderName}</strong> ${n.text}</div>
+                    `;
+                    list.appendChild(el);
+                }
+            });
+        }
+
+    </script>
 </body>
 </html>
